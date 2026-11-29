@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClockBlock</string>
+
+    <!-- Navigation -->
+    <string name="nav_timer">Timer</string>
+    <string name="nav_statistics">Statistics</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Timer Phases -->
+    <string name="phase_focus">Focus</string>
+    <string name="phase_short_break">Short Break</string>
+    <string name="phase_long_break">Long Break</string>
+    <string name="phase_short_compact">Short</string>
+    <string name="phase_long_compact">Long</string>
+
+    <!-- Timer States & Actions -->
+    <string name="action_start">Start</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_skip">Skip phase</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_undo">Undo</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_ready">Ready</string>
+    <string name="background_active_hint">Active in background</string>
+    <string name="session_removed_snackbar">Session removed</string>
+    <string name="cd_toggle_theme">Switch theme</string>
+    <string name="cd_reset_timer">Reset timer</string>
+    <string name="cd_skip_phase">Skip to next phase</string>
+    <string name="cd_decrease_minutes">Decrease duration</string>
+    <string name="cd_increase_minutes">Increase duration</string>
+    <string name="cd_delete_session">Delete session</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_ongoing_name">Active Timer</string>
+    <string name="notif_channel_ongoing_desc">Ongoing countdown while a focus or break session is active</string>
+    <string name="notif_channel_alert_name">Session Alerts</string>
+    <string name="notif_channel_alert_desc">Quiet notification when a focus or break session completes</string>
+    <string name="notif_focus_complete_title">Focus session complete</string>
+    <string name="notif_focus_complete_body">Time for a %1$s.</string>
+    <string name="notif_break_complete_title">Break complete</string>
+    <string name="notif_break_complete_body">Ready to begin your next focus session.</string>
+    <string name="notif_permission_prompt">Enable notifications for background countdown alerts</string>
+    <string name="notif_permission_action">Allow</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Focus Statistics</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_week">7 Days</string>
+    <string name="stats_streak">Streak</string>
+    <string name="stats_all_time">All Time</string>
+    <string name="stats_streak_days">%1$d d</string>
+    <string name="stats_last_7_days">Last 7 Days</string>
+    <string name="stats_recent_sessions">Recent Sessions</string>
+    <string name="stats_total_sessions">Total Sessions</string>
+    <string name="stats_avg_session">Avg Session</string>
+    <string name="stats_empty_title">No focus sessions recorded</string>
+    <string name="stats_empty_subtitle">Complete a focus session on the timer to begin tracking your study rhythm.</string>
+
+    <plurals name="stats_sessions_plural">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_intervals">Pomodoro Intervals</string>
+    <string name="settings_section_presets">Presets</string>
+    <string name="settings_section_behavior">Session Flow</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_data">Data</string>
+    <string name="settings_focus_duration">Focus duration</string>
+    <string name="settings_short_break">Short break</string>
+    <string name="settings_long_break">Long break</string>
+    <string name="settings_long_break_interval">Sessions before long break</string>
+    <string name="settings_auto_start_breaks">Auto-start breaks</string>
+    <string name="settings_auto_start_breaks_desc">Start break timer automatically when focus ends</string>
+    <string name="settings_auto_start_focus">Auto-start focus</string>
+    <string name="settings_auto_start_focus_desc">Start next focus session when a break ends</string>
+    <string name="settings_keep_screen_on">Keep screen awake</string>
+    <string name="settings_keep_screen_on_desc">Prevent screen sleep while timer is running</string>
+    <string name="settings_sound_enabled">Completion chime</string>
+    <string name="settings_sound_enabled_desc">Play a subtle tone when a phase finishes</string>
+    <string name="settings_haptic_enabled">Haptic feedback</string>
+    <string name="settings_haptic_enabled_desc">Tactile response on controls and completion</string>
+    <string name="settings_theme_dark">Dark Graphite</string>
+    <string name="settings_theme_light">Soft Off-White</string>
+    <string name="settings_clear_history">Clear focus history</string>
+    <string name="settings_clear_history_desc">Remove all recorded study sessions from this device</string>
+    <string name="dialog_clear_history_title">Clear focus history?</string>
+    <string name="dialog_clear_history_body">This permanently removes all logged focus sessions and resets your statistics.</string>
+    <string name="unit_min_short">%1$d min</string>
+    <plurals name="unit_cycles_plural">
+        <item quantity="one">%1$d cycle</item>
+        <item quantity="other">%1$d cycles</item>
+    </plurals>
+    <string name="preset_classic">Classic · 25/5</string>
+    <string name="preset_deep">Deep · 50/10</string>
+    <string name="preset_sprint">Sprint · 15/3</string>
+    <string name="settings_version_footer">ClockBlock v%1$s</string>
+</resources>

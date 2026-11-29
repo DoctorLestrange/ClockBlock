@@ -1,0 +1,6 @@
+{
+  "name": "ClockBlock",
+  "description": "Minimal, fast, distraction-free Pomodoro focus timer with persistent background tracking and study statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

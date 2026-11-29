@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="clockblock_focus.db" />
+        <include domain="file" path="datastore/clockblock_timer_store.preferences_pb" />
+        <exclude domain="database" path="clockblock_focus.db-wal" />
+        <exclude domain="database" path="clockblock_focus.db-shm" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="clockblock_focus.db" />
+        <include domain="file" path="datastore/clockblock_timer_store.preferences_pb" />
+        <exclude domain="database" path="clockblock_focus.db-wal" />
+        <exclude domain="database" path="clockblock_focus.db-shm" />
+    </device-transfer>
+</data-extraction-rules>

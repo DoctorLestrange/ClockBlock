@@ -1,0 +1,177 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1)'
+        required: true
+        default: 'v0.1'
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "Invalid release tag format: $TAG (expected e.g. v0.1)"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: Prepare debug keystore for unit tests
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          else
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias androiddebugkey \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run unit test gate
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Configure release signing keystore
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${{ runner.temp }}/clockblock-upload.jks"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "custom_signed=true" >> "$GITHUB_OUTPUT"
+          else
+            EPHEMERAL_PASS="clockblock-ephemeral-$(date +%s)"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias upload \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=ClockBlock,OU=Release,O=ClockBlock,L=Unknown,ST=Unknown,C=US"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "custom_signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets (RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) are not set. Built APK with an ephemeral signing key. Configure repository secrets for upgrade-compatible releases."
+          fi
+
+      - name: Build Release APK and App Bundle
+        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+
+      - name: Package release assets and SHA-256 checksums
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          mkdir -p release-assets
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/ClockBlock-${TAG}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "release-assets/ClockBlock-${TAG}.aab"
+          (cd release-assets && sha256sum "ClockBlock-${TAG}.apk" "ClockBlock-${TAG}.aab" > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Generate release notes
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          {
+            echo "## ClockBlock ${TAG}"
+            echo ""
+            echo "Minimalist, fast-launching Pomodoro focus timer for Android with persistent background tracking and local focus statistics."
+            echo ""
+            echo "### Highlights"
+            echo "- Customizable Pomodoro intervals (focus, short break, long break, cycle length) and quick presets"
+            echo "- Drift-free background countdown via Android \`specialUse\` foreground service with live notification controls"
+            echo "- Local focus statistics: daily/weekly totals, interactive 7-day chart, streak tracking, and session history with undo"
+            echo "- Two distraction-free themes: **Dark Graphite** (pure neutral dark, zero blue tint) and **Soft Off-White**"
+            echo "- Zero network permissions, zero ads, zero tracking — 100% on-device"
+            echo ""
+            echo "### Installation"
+            echo "1. Download \`ClockBlock-${TAG}.apk\` below on your Android device (Android 7.0 / API 24 or higher)."
+            echo "2. Open the APK file and allow installation from your browser or file manager if prompted."
+            echo "3. Verify integrity against \`SHA256SUMS.txt\` if desired."
+            if [ "${{ steps.signing.outputs.custom_signed }}" != "true" ]; then
+              echo ""
+              echo "> **Note:** This release was signed with an ephemeral CI key because repository signing secrets were not configured. Add \`RELEASE_KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, and \`KEY_PASSWORD\` in repository secrets for signature-consistent upgrades across future versions."
+            fi
+          } > release-notes.md
+
+      - name: Ensure Git tag exists for manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if ! git rev-parse "$TAG" >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ClockBlock ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
+          files: |
+            release-assets/ClockBlock-${{ steps.meta.outputs.tag }}.apk
+            release-assets/ClockBlock-${{ steps.meta.outputs.tag }}.aab
+            release-assets/SHA256SUMS.txt
